@@ -41,6 +41,13 @@
    not: without that path an unaligned megabyte drops to 255 against
    SceLibKernel's 538.  */
 
+#include "arm-acle-compat.h"
+
+#if defined (__vita__) \
+    && !defined (__OPTIMIZE_SIZE__) && !defined (PREFER_SIZE_OVER_SPEED) \
+    && __ARM_ARCH >= 7 && __ARM_ARCH_PROFILE == 'A' \
+    && defined (__ARM_FEATURE_UNALIGNED)
+
 	.syntax unified
 	.arm
 	.fpu	neon
@@ -119,3 +126,5 @@ __vita_memcpy_large:
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
 
 	.size	__vita_memcpy_large, . - __vita_memcpy_large
+
+#endif

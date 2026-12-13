@@ -67,16 +67,13 @@ def_fn memmove p2align=6
 	subs	r3, r0, r1
 	beq	.Lmov_ret		/* dst == src */
 	cmp	r3, r2
-	bhs	memcpy			/* copiar hacia delante es seguro */
-
-	cmp	r2, #0
-	beq	.Lmov_ret
+	bhs	memcpy			/* forward copy is safe */
 
 	push	{r4, r5, lr}
-	add	ip, r0, r2		/* final del destino */
-	add	r1, r1, r2		/* final del origen */
+	add	ip, r0, r2		/* end of destination */
+	add	r1, r1, r2		/* end of source */
 
-	/* Alinear el cursor de destino a palabra, como mucho 3 bytes.  */
+	/* Align destination cursor to a word boundary, at most 3 bytes.  */
 	tst	ip, #3
 	beq	1f
 0:
@@ -88,7 +85,7 @@ def_fn memmove p2align=6
 	bne	0b
 1:
 	tst	r1, #3
-	bne	.Lmov_neon		/* origen desalineado: ldm no vale */
+	bne	.Lmov_neon		/* source unaligned: ldm will not do */
 
 	subs	r2, r2, #32
 	blo	.Lmov_tail
@@ -102,8 +99,8 @@ def_fn memmove p2align=6
 	bhs	.Lmov_loop32
 	b	.Lmov_tail
 
-	/* Origen desalineado: vld1.8 lo tolera y ldm no.  El bloque se carga
-	   entero antes de escribirlo, que es lo que mantiene el solape.  */
+	/* Source unaligned: vld1.8 tolerates it and ldm does not.  The whole
+	   block is loaded before storing, which preserves overlapping copies.  */
 .Lmov_neon:
 	subs	r2, r2, #32
 	blo	.Lmov_tail
