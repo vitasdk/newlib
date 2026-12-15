@@ -22,6 +22,12 @@ __stack_chk_init (void)
 #if defined(__CYGWIN__) || defined(__rtems__)
   arc4random_buf(&__stack_chk_guard, sizeof(__stack_chk_guard));
 #else
+#if defined(__vita__)
+  /* getentropy needs no lock, which a constructor may not have yet.  */
+  if (getentropy(&__stack_chk_guard, sizeof(__stack_chk_guard)) == 0
+      && __stack_chk_guard != 0)
+    return;
+#endif
   /* If getentropy is not available, use the "terminator canary". */
   ((unsigned char *)&__stack_chk_guard)[0] = 0;
   ((unsigned char *)&__stack_chk_guard)[1] = 0;
