@@ -25,7 +25,16 @@ DEALINGS IN THE SOFTWARE.
 
 #include <psp2/kernel/threadmgr.h>
 
+/* A delay takes 32-bit microseconds, so a long sleep is made of delays of 1000 s at most,
+   rather than seconds * 1000000 wrapping past 4294 s.  A sleep of 0 doesn't call the delay,
+   which rejects 0 with an error that sleep returned as the seconds left. */
 unsigned int sleep(unsigned int seconds)
 {
-	return sceKernelDelayThread(seconds * 1000 * 1000);
+	while (seconds > 0)
+	{
+		unsigned int part = seconds < 1000 ? seconds : 1000;
+		sceKernelDelayThread(part * 1000 * 1000);
+		seconds -= part;
+	}
+	return 0;
 }

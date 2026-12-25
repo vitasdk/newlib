@@ -23,6 +23,7 @@ DEALINGS IN THE SOFTWARE.
 */
 
 #include <errno.h>
+#include <stdint.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <time.h>
@@ -170,8 +171,15 @@ int nanosleep (const struct timespec *rqtp, struct timespec *rmtp)
 		return -1;
 	}
 
-	const uint32_t us = rqtp->tv_sec * 1000000 + (rqtp->tv_nsec+999) / 1000;
+	/* A delay takes 32-bit microseconds, so the request is counted in 64 bits and slept in
+	   delays of 1000 s at most, rather than wrapping past 4294 s. */
+	uint64_t us = (uint64_t)rqtp->tv_sec * 1000000 + (rqtp->tv_nsec + 999) / 1000;
 
-	sceKernelDelayThread(us);
+	while (us > 0)
+	{
+		SceUInt part = us < 1000000000 ? (SceUInt)us : 1000000000;
+		sceKernelDelayThread(part);
+		us -= part;
+	}
 	return 0;
 }
